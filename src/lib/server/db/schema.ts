@@ -5,6 +5,5 @@ export const items = sqliteTable('items', {
 	name: text().notNull(),
 	quantity: real().notNull().default(1),
 	location: text().notNull().default('fridge'),
-	expires_at: text(),
-	min_quantity: real().notNull().default(0)
+	expires_at: text()
 });
