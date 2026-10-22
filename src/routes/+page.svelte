@@ -4,12 +4,27 @@
 
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
+	import BarcodeScanner from '$lib/components/barcode-scanner.svelte';
 	import { daysUntil, expiryLabel } from '$lib/expiry';
 	import { toast } from 'svelte-sonner';
+	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
 
 	let { data }: PageProps = $props();
 
 	let exactIds = $state(new Set<number>());
+	let name = $state('');
+	let scanning = $state(false);
+
+	async function lookup(code: string) {
+		const res = await fetch(`/api/barcode/${code}`);
+		if (!res.ok) {
+			toast.error(res.status === 404 ? 'No product found for that barcode' : 'Lookup failed');
+			return;
+		}
+		const product: { name: string; brand: string | null } = await res.json();
+		name = product.brand ? `${product.brand} ${product.name}` : product.name;
+		toast.success(`Found ${product.name}`);
+	}
 
 	function toggleExact(id: number) {
 		const next = new Set(exactIds);
@@ -32,19 +47,39 @@
 		action="?/add"
 		method="POST"
 		use:enhance={({ formElement, formData }) => {
-			const name = String(formData.get('name'));
+			const submitted = String(formData.get('name'));
 			return async ({ result, update }) => {
 				await update();
 				if (result.type === 'success') {
-					toast.success(`Added ${name}`);
+					toast.success(`Added ${submitted}`);
 					formElement.reset();
+					name = '';
 				}
 			};
 		}}
 		class="rounded-xl border bg-card p-4 shadow-sm"
 	>
 		<div class="flex flex-col gap-2">
-			<Input type="text" name="name" required placeholder="Product name" class="h-11" />
+			<div class="flex gap-2">
+				<Input
+					type="text"
+					name="name"
+					required
+					placeholder="Product name"
+					class="h-11 flex-1"
+					bind:value={name}
+				/>
+				<Button
+					type="button"
+					variant="outline"
+					class="h-11 w-11"
+					aria-label="Scan barcode"
+					title="Scan barcode"
+					onclick={() => (scanning = true)}
+				>
+					<ScanBarcode />
+				</Button>
+			</div>
 			<div class="grid grid-cols-2 gap-2">
 				<Input type="date" name="expr" aria-label="Expiration date" class="h-11" />
 				<Input
@@ -68,6 +103,8 @@
 			<Button type="submit" class="h-11 w-full">Add</Button>
 		</div>
 	</form>
+
+	<BarcodeScanner bind:open={scanning} ondetected={lookup} />
 
 	<ul class="mt-4 flex flex-col gap-2">
 		{#if data.items.length === 0}

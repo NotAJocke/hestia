@@ -48,6 +48,7 @@
 		"vite": "^8.0.16"
 	},
 	"dependencies": {
+		"@zxing/browser": "^0.2.1",
 		"better-sqlite3": "^13.0.2"
 	}
 }
