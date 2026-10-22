@@ -20,5 +20,6 @@ test('expiryLabel', () => {
 	assert.equal(expiryLabel('2026-10-18', now), 'In 3 days');
 	assert.equal(expiryLabel('2026-10-23', now), 'Next week');
 	assert.equal(expiryLabel('2026-10-30', now), 'In 2 weeks');
-	assert.equal(expiryLabel('2026-11-20', now), 'In 1 months');
+	assert.equal(expiryLabel('2026-11-20', now), 'In 1 month');
+	assert.equal(expiryLabel('2026-12-20', now), 'In 2 months');
 });

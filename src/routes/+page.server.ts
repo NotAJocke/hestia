@@ -1,12 +1,17 @@
 import { db } from '$lib/server/db';
 import { items } from '$lib/server/db/schema';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import type { PageServerLoad } from './$types';
 import type { Actions } from '@sveltejs/kit';
 
 export const load: PageServerLoad = async () => {
 	return {
-		items: await db.select().from(items).orderBy(asc(items.expires_at), asc(items.name)).limit(50)
+		items: await db
+			.select()
+			.from(items)
+			// undated items last, so the soonest expiry is never pushed past the limit
+			.orderBy(sql`${items.expires_at} is null`, asc(items.expires_at), asc(items.name))
+			.limit(50)
 	};
 };
 

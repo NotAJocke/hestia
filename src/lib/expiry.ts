@@ -16,5 +16,6 @@ export function expiryLabel(iso: string | null, now: Date = new Date()): string 
 	if (d < 7) return `In ${d} days`;
 	if (d < 14) return 'Next week';
 	if (d < 30) return `In ${Math.round(d / 7)} weeks`;
-	return `In ${Math.round(d / 30)} months`;
+	const months = Math.round(d / 30);
+	return `In ${months} month${months === 1 ? '' : 's'}`;
 }

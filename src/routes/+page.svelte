@@ -121,8 +121,9 @@
 					<form
 						action="?/delete"
 						method="POST"
-						use:enhance={() => {
+						use:enhance={({ cancel }) => {
 							const name = item.name;
+							if (!confirm(`Delete ${name}?`)) cancel();
 							return async ({ result, update }) => {
 								await update();
 								if (result.type === 'success') toast.success(`Deleted ${name}`);
