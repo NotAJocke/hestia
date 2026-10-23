@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser';
+	import type { IScannerControls } from '@zxing/browser';
 	import { Button } from '$lib/components/ui/button/index.js';
+	import { isBarcode } from '$lib/barcode';
 
 	let {
 		open = $bindable(false),
@@ -11,6 +12,8 @@
 	let dialog: HTMLDialogElement;
 	let controls: IScannerControls | null = null;
 	let error = $state('');
+	// bumps on every start/stop so a late camera promise cannot outlive its dialog
+	let session = 0;
 
 	$effect(() => {
 		if (open) {
@@ -20,30 +23,36 @@
 			stop();
 			if (dialog.open) dialog.close();
 		}
+		return stop;
 	});
 
 	async function start() {
+		const id = ++session;
 		error = '';
 		try {
-			const scan = await new BrowserMultiFormatReader().decodeFromConstraints(
+			// 1D only: EAN/UPC product codes, no QR codes from packaging
+			const { BrowserMultiFormatOneDReader } = await import('@zxing/browser');
+			const scan = await new BrowserMultiFormatOneDReader().decodeFromConstraints(
 				// rear camera on phones, first camera elsewhere
 				{ video: { facingMode: 'environment' } },
 				video,
 				(result) => {
-					if (!result) return;
+					const code = result?.getText();
+					if (id !== session || !code || !isBarcode(code)) return;
 					close();
-					ondetected(result.getText());
+					ondetected(code);
 				}
 			);
-			// the dialog may have closed while the camera was starting
-			if (open) controls = scan;
+			if (id === session) controls = scan;
 			else scan.stop();
 		} catch {
-			error = 'Could not open the camera. Check the browser permission and try again.';
+			if (id === session)
+				error = 'Could not open the camera. Check the browser permission and try again.';
 		}
 	}
 
 	function stop() {
+		session++;
 		controls?.stop();
 		controls = null;
 	}
@@ -65,7 +74,7 @@
 		playsinline
 		muted
 	></video>
-	<p class="mt-3 text-center text-sm text-muted-foreground">
+	<p role="status" class="mt-3 text-center text-sm text-muted-foreground">
 		{error || 'Point the camera at a barcode'}
 	</p>
 	<Button variant="outline" class="mt-3 h-11 w-full" onclick={close}>Cancel</Button>

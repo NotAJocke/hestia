@@ -14,11 +14,12 @@ export const GET: RequestHandler = async ({ params, fetch, setHeaders }) => {
 			headers: { 'User-Agent': 'Hestia/0.1 (personal pantry)' },
 			signal: AbortSignal.timeout(8000)
 		}
-	);
+	).catch(() => error(502, 'Open Food Facts is not answering'));
 	if (res.status === 404) error(404, 'Product not found');
 	if (!res.ok) error(502, 'Open Food Facts is not answering');
 
-	const product = toProduct((await res.json()).product);
+	const body = await res.json().catch(() => error(502, 'Open Food Facts is not answering'));
+	const product = toProduct(body.product);
 	if (!product) error(404, 'Product not found');
 
 	setHeaders({ 'cache-control': 'public, max-age=86400' });

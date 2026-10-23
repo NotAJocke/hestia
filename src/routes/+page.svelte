@@ -16,14 +16,21 @@
 	let scanning = $state(false);
 
 	async function lookup(code: string) {
-		const res = await fetch(`/api/barcode/${code}`);
-		if (!res.ok) {
-			toast.error(res.status === 404 ? 'No product found for that barcode' : 'Lookup failed');
-			return;
+		const t = toast.loading('Looking up barcode…');
+		try {
+			const res = await fetch(`/api/barcode/${code}`, { signal: AbortSignal.timeout(10000) });
+			if (!res.ok) {
+				toast.error(res.status === 404 ? 'No product found for that barcode' : 'Lookup failed', {
+					id: t
+				});
+				return;
+			}
+			const product: { name: string; brand: string | null } = await res.json();
+			name = product.brand ? `${product.brand} ${product.name}` : product.name;
+			toast.success(`Found ${product.name}`, { id: t });
+		} catch {
+			toast.error('Lookup failed — check your connection', { id: t });
 		}
-		const product: { name: string; brand: string | null } = await res.json();
-		name = product.brand ? `${product.brand} ${product.name}` : product.name;
-		toast.success(`Found ${product.name}`);
 	}
 
 	function toggleExact(id: number) {
