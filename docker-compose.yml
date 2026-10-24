@@ -1,0 +1,13 @@
+services:
+  hestia:
+    build: .
+    restart: unless-stopped
+    # loopback only: tailscale serve is the only way in
+    ports:
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - ./data:/data
+    environment:
+      DATABASE_URL: /data/hestia.db
+      # must equal the URL you open, or SvelteKit rejects form posts with 403
+      ORIGIN: ${ORIGIN:?set ORIGIN in .env, e.g. https://hestia.your-tailnet.ts.net}
