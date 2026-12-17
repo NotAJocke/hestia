@@ -98,15 +98,20 @@
 					class="h-11"
 				/>
 			</div>
-			<select
+			<Input
+				type="text"
 				name="location"
+				required
+				list="locations"
 				aria-label="Location"
-				class="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-2.5 text-base shadow-xs outline-none md:text-sm dark:bg-input/30"
-			>
-				<option value="fridge">Fridge</option>
-				<option value="freezer">Freezer</option>
-				<option value="pantry">Pantry</option>
-			</select>
+				placeholder="Location (e.g. fridge)"
+				class="h-11"
+			/>
+			<datalist id="locations">
+				{#each data.locations as location}
+					<option value={location.name}></option>
+				{/each}
+			</datalist>
 			<Button type="submit" class="h-11 w-full">Add</Button>
 		</div>
 	</form>
@@ -123,7 +128,7 @@
 				{@const d = daysUntil(item.expires_at)}
 				<li class="flex items-center gap-2 rounded-xl border bg-card p-3 shadow-sm">
 					<div class="min-w-0 flex-1">
-						<p class="truncate font-medium">{item.name}</p>
+						<p class="truncate font-medium">{item.title}</p>
 						<p class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
 							<span
 								class="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground capitalize"
@@ -149,7 +154,7 @@
 						<form action="?/adjust" method="POST" use:enhance>
 							<input type="hidden" name="id" value={item.id} />
 							<input type="hidden" name="delta" value="-1" />
-							<Button type="submit" variant="outline" size="icon" aria-label="Decrease {item.name}"
+							<Button type="submit" variant="outline" size="icon" aria-label="Decrease {item.title}"
 								>−</Button
 							>
 						</form>
@@ -157,7 +162,7 @@
 						<form action="?/adjust" method="POST" use:enhance>
 							<input type="hidden" name="id" value={item.id} />
 							<input type="hidden" name="delta" value="1" />
-							<Button type="submit" variant="outline" size="icon" aria-label="Increase {item.name}"
+							<Button type="submit" variant="outline" size="icon" aria-label="Increase {item.title}"
 								>+</Button
 							>
 						</form>
@@ -166,7 +171,7 @@
 						action="?/delete"
 						method="POST"
 						use:enhance={({ cancel }) => {
-							const name = item.name;
+							const name = item.title;
 							if (!confirm(`Delete ${name}?`)) cancel();
 							return async ({ result, update }) => {
 								await update();
@@ -176,7 +181,7 @@
 						class="shrink-0"
 					>
 						<input type="hidden" name="id" value={item.id} />
-						<Button type="submit" variant="ghost" size="sm" aria-label="Delete {item.name}">
+						<Button type="submit" variant="ghost" size="sm" aria-label="Delete {item.title}">
 							Delete
 						</Button>
 					</form>
